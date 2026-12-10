@@ -24,6 +24,8 @@ export interface FinishingPrice {
   large?: { a: number; d: number };
   byOption?: { key: string; values: Record<string, number> };
   numeric?: { key: string; default: number; perUnit: number };
+  /** Extra's total at each quantity relative to one item (setup charged once). Missing = scales with qty. */
+  qf?: Record<string, number>;
 }
 
 export interface PrintFinishing {
@@ -160,13 +162,25 @@ export const sizeError = (product: PrintProduct, w: number, h: number): string |
 
 const roundUp = (n: number, step: number) => (step > 0 ? Math.ceil(n / step - 1e-9) * step : n);
 
-/** Largest captured quantity that is <= qty (the customer gets that tier's unit price). */
-const tierFor = (qty: number, sizes: PriceSize[]): string | null => {
-  const tiers = [...new Set(sizes.flatMap((s) => Object.keys(s.unit).map(Number)))].sort((a, b) => a - b);
-  if (!tiers.length) return null;
-  let pick = tiers[0];
-  for (const t of tiers) if (t <= qty) pick = t;
-  return String(pick);
+/**
+ * Total for any quantity from totals captured at a few quantities.
+ * Linear between captured quantities (so 7 never costs more than 10); past the
+ * last one it continues at the last step's per-item rate.
+ */
+const byQty = (points: { q: number; v: number }[], qty: number): number | null => {
+  const pts = points.filter((p) => p.q > 0 && Number.isFinite(p.v)).sort((x, y) => x.q - y.q);
+  if (!pts.length) return null;
+  if (qty <= pts[0].q) return (pts[0].v * qty) / pts[0].q;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p = pts[i];
+    const n = pts[i + 1];
+    if (qty <= n.q) return p.v + ((n.v - p.v) * (qty - p.q)) / (n.q - p.q);
+  }
+  const last = pts[pts.length - 1];
+  if (pts.length === 1) return (last.v * qty) / last.q;
+  const prev = pts[pts.length - 2];
+  const slope = (last.v - prev.v) / (last.q - prev.q);
+  return last.v + (slope > 0 ? slope : last.v / last.q) * (qty - last.q);
 };
 
 /** Piecewise-linear interpolation of a value over area; extrapolates past the largest point. */
@@ -226,24 +240,36 @@ export const quotePrint = (cat: PrintCatalogue, product: PrintProduct, cfg: Prin
   if (!fitted || !product.sizes.length) return empty;
 
   const area = (fitted[0] * fitted[1]) / 1e6;
-  const tier = tierFor(qty, product.sizes);
-  if (!tier) return empty;
-  const base = byArea(
-    product.sizes.map((s) => ({ a: s.a, v: s.unit[tier] })),
-    area
-  );
+  const qtys = [...new Set(product.sizes.flatMap((s) => Object.keys(s.unit).map(Number)))];
+  const basePoints = qtys
+    .map((q) => ({
+      q,
+      v: byArea(
+        product.sizes.filter((s) => s.unit[q] != null).map((s) => ({ a: s.a, v: s.unit[q] * q })),
+        area
+      ),
+    }))
+    .filter((p): p is { q: number; v: number } => p.v != null);
+  const base = byQty(basePoints, qty);
   if (base == null) return empty;
 
-  let unit = base;
+  let sum = base;
   for (const [id, values] of Object.entries(cfg.extras)) {
     const f = product.finishings.find((x) => x.id === id);
     if (!f) continue;
     const d = extraUnitPrice(f, values, area);
-    if (d == null) unpricedExtras.push(f.name);
-    else unit += d;
+    if (d == null) {
+      unpricedExtras.push(f.name);
+      continue;
+    }
+    const qf = f.price?.qf;
+    const factor = qf
+      ? byQty(Object.entries(qf).map(([q, v]) => ({ q: Number(q), v })), qty) ?? qty
+      : qty;
+    sum += d * factor;
   }
 
-  const total = roundUp(unit * qty, cat.roundUpTo);
+  const total = roundUp(sum, cat.roundUpTo);
   return {
     total,
     unit: total / qty,
