@@ -10,6 +10,7 @@ import {
   formatMoney, buildPrintSpec,
 } from '../lib/printShop';
 import { getCategoryContent, getGroupContent, imageSrc } from '../data/printShopContent';
+import { PrintShopSidebar, PrintShopDrawerButton, useShopIndex } from '../components/PrintShopNav';
 import { submitOrder } from '../lib/ordersService';
 import { uploadArtwork, UploadedArtwork, ARTWORK_ACCEPT, ARTWORK_MAX_MB } from '../lib/artworkUpload';
 
@@ -103,6 +104,7 @@ const PrintProduct: React.FC = () => {
     setExtras((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => product.finishings.some((f) => f.id === id))));
   }, [product?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const shopIndex = useShopIndex(catalogue);
   const cfg: PrintConfig = { width, height, quantity, extras };
   const sizeErr = product ? sizeError(product, width, height) : null;
   const price = catalogue && product && !sizeErr ? quotePrint(catalogue, product, cfg) : null;
@@ -249,18 +251,25 @@ const PrintProduct: React.FC = () => {
 
       {/* Breadcrumb */}
       <div className="bg-slate-50 border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-2 text-sm text-slate-600 overflow-x-auto whitespace-nowrap">
-          <Link to="/print-shop" className="inline-flex items-center hover:text-slate-900">
-            <ArrowLeft size={16} className="mr-1" /> Print Shop
-          </Link>
-          <span>/</span>
-          <span>{catContent.title}</span>
-          <span>/</span>
-          <span className="text-slate-900 font-medium">{content.title}</span>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
+          <PrintShopDrawerButton catalogue={catalogue} index={shopIndex} activeGroup={group.slug} />
+          <div className="flex items-center gap-2 text-sm text-slate-600 overflow-x-auto whitespace-nowrap min-w-0">
+            <Link to="/print-shop" className="inline-flex items-center hover:text-slate-900">
+              <ArrowLeft size={16} className="mr-1" /> Print Shop
+            </Link>
+            <span>/</span>
+            <Link to={`/print-shop?category=${group.category}`} className="hover:text-slate-900">
+              {catContent.title}
+            </Link>
+            <span>/</span>
+            <span className="text-slate-900 font-medium">{content.title}</span>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:flex lg:gap-8">
+        <PrintShopSidebar catalogue={catalogue} index={shopIndex} activeGroup={group.slug} />
+      <div className="flex-1 min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10">
         {/* Left: gallery + info */}
         <div className="lg:col-span-7 space-y-10 min-w-0">
           <div>
@@ -599,6 +608,7 @@ const PrintProduct: React.FC = () => {
             )}
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

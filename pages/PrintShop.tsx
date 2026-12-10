@@ -1,38 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Loader, Printer, Truck, ShieldCheck, BadgeDollarSign, ArrowRight, Upload, ClipboardCheck, PackageCheck, Search, X, ChevronDown } from 'lucide-react';
+import { Loader, Printer, Truck, ShieldCheck, BadgeDollarSign, ArrowRight, Upload, ClipboardCheck, PackageCheck } from 'lucide-react';
 import SEO from '../components/SEO';
 import { loadPrintCatalogue, groupFromPrice, formatMoney, PrintCatalogue } from '../lib/printShop';
-import { getCategoryContent, getGroupContent, publicImage, imageSrc } from '../data/printShopContent';
+import { publicImage, imageSrc } from '../data/printShopContent';
+import { PrintShopNav, SearchBox, useShopIndex, matchGroups } from '../components/PrintShopNav';
 
 type Group = PrintCatalogue['groups'][number];
-type Category = PrintCatalogue['categories'][number];
 
 /** How many products each category shows on the overview before "View all". */
 const PREVIEW_COUNT = 4;
-
-const SearchBox: React.FC<{ value: string; onChange: (v: string) => void }> = ({ value, onChange }) => (
-  <div className="relative">
-    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-    <input
-      type="search"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder="Search products…"
-      aria-label="Search products"
-      className="w-full pl-9 pr-9 py-2.5 rounded-lg border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
-    />
-    {value && (
-      <button
-        onClick={() => onChange('')}
-        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-slate-700"
-        aria-label="Clear search"
-      >
-        <X size={14} />
-      </button>
-    )}
-  </div>
-);
 
 const PrintShop: React.FC = () => {
   const [catalogue, setCatalogue] = useState<PrintCatalogue | null>(null);
@@ -40,7 +17,6 @@ const PrintShop: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const active = params.get('category') || 'all';
   const query = params.get('q') || '';
-  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     loadPrintCatalogue()
@@ -60,31 +36,7 @@ const PrintShop: React.FC = () => {
     return map;
   }, [catalogue]);
 
-  /** Display text per category / group, and a search index of titles + material names. */
-  const view = useMemo(() => {
-    const cats = new Map<string, { cat: Category; title: string; intro: string; groups: Group[] }>();
-    const groups = new Map<string, { group: Group; title: string; tagline: string; image?: string; search: string }>();
-    if (!catalogue) return { cats, groups };
-    const groupBySlug = new Map<string, Group>(catalogue.groups.map((g) => [g.slug, g]));
-    const productName = new Map<string, string>(catalogue.products.map((p) => [p.id, p.name]));
-    for (const cat of catalogue.categories) {
-      const cc = getCategoryContent(cat.slug, cat.name, cat.content);
-      const list = cat.groups.map((slug) => groupBySlug.get(slug)).filter(Boolean) as Group[];
-      cats.set(cat.slug, { cat, title: cc.title, intro: cc.intro, groups: list });
-      for (const g of list) {
-        const gc = getGroupContent(g.slug, g.name, cat.slug, g.content, cat.content);
-        const materials = g.products.map((id) => productName.get(id) || '').join(' ');
-        groups.set(g.slug, {
-          group: g,
-          title: gc.title,
-          tagline: gc.tagline,
-          image: gc.images?.[0],
-          search: `${gc.title} ${g.name} ${gc.tagline} ${cc.title} ${materials}`.toLowerCase(),
-        });
-      }
-    }
-    return { cats, groups };
-  }, [catalogue]);
+  const view = useShopIndex(catalogue);
 
   const setFilter = (next: { category?: string; q?: string }) => {
     const p = new URLSearchParams(params);
@@ -101,14 +53,10 @@ const PrintShop: React.FC = () => {
 
   const chooseCategory = (slug: string) => {
     setFilter({ category: slug, q: '' });
-    if (slug !== 'all') setOpen((o) => ({ ...o, [slug]: true }));
     document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const results = words.length
-    ? [...view.groups.values()].filter((g) => words.every((w) => g.search.includes(w))).map((g) => g.group)
-    : [];
+  const results = matchGroups(view, query);
 
   const card = (g: Group) => {
     const info = view.groups.get(g.slug);
@@ -228,66 +176,18 @@ const PrintShop: React.FC = () => {
         )}
 
         {catalogue && (
-          <div className="lg:grid lg:grid-cols-[250px_1fr] lg:gap-8">
+          <div className="lg:grid lg:grid-cols-[256px_1fr] lg:gap-8">
             {/* Sidebar (desktop) */}
             <aside className="hidden lg:block">
               <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1 pb-6">
-                <SearchBox value={query} onChange={(q) => setFilter({ q })} />
-                <nav className="mt-5 text-sm">
-                  <button
-                    onClick={() => chooseCategory('all')}
-                    className={`w-full text-left px-3 py-2 rounded-lg font-semibold ${
-                      active === 'all' && !query ? 'bg-slate-900 text-white' : 'text-slate-800 hover:bg-slate-100'
-                    }`}
-                  >
-                    All products
-                  </button>
-                  {categories.map((c) => {
-                    const info = view.cats.get(c.slug);
-                    if (!info) return null;
-                    const isActive = active === c.slug && !query;
-                    const expanded = open[c.slug] ?? active === c.slug;
-                    return (
-                      <div key={c.slug} className="mt-1">
-                        <div className="flex items-center">
-                          <button
-                            onClick={() => chooseCategory(c.slug)}
-                            className={`flex-1 text-left px-3 py-2 rounded-lg font-semibold flex justify-between gap-2 ${
-                              isActive ? 'bg-slate-900 text-white' : 'text-slate-800 hover:bg-slate-100'
-                            }`}
-                          >
-                            <span>{info.title}</span>
-                            <span className={`text-xs font-normal ${isActive ? 'text-slate-300' : 'text-gray-400'}`}>
-                              {info.groups.length}
-                            </span>
-                          </button>
-                          <button
-                            onClick={() => setOpen((o) => ({ ...o, [c.slug]: !expanded }))}
-                            className="p-2 text-gray-400 hover:text-slate-700"
-                            aria-label={expanded ? `Collapse ${info.title}` : `Expand ${info.title}`}
-                            aria-expanded={expanded}
-                          >
-                            <ChevronDown size={16} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                          </button>
-                        </div>
-                        {expanded && (
-                          <ul className="ml-3 mt-1 mb-2 border-l border-gray-200">
-                            {info.groups.map((g) => (
-                              <li key={g.slug}>
-                                <Link
-                                  to={`/print-shop/${g.slug}`}
-                                  className="block pl-3 pr-2 py-1.5 text-gray-600 hover:text-blue-600 hover:bg-slate-50 rounded-r"
-                                >
-                                  {view.groups.get(g.slug)?.title || g.name}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    );
-                  })}
-                </nav>
+                <PrintShopNav
+                  catalogue={catalogue}
+                  index={view}
+                  activeCategory={active}
+                  query={query}
+                  onSearch={(q) => setFilter({ q })}
+                  onChooseCategory={chooseCategory}
+                />
               </div>
             </aside>
 
