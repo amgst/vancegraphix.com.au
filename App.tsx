@@ -27,6 +27,8 @@ import Tools from './pages/Tools';
 import Careers from './pages/Careers';
 import Store from './pages/Store';
 import ProductDetail from './pages/ProductDetail';
+import PrintShop from './pages/PrintShop';
+import PrintProduct from './pages/PrintProduct';
 import AdminLogin from './pages/admin/Login';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminWebRegistry from './pages/admin/WebRegistry';
@@ -39,6 +41,7 @@ import AdminReadySites from './pages/admin/ReadySites';
 import AdminStore from './pages/admin/Store';
 import AdminStoreWithEtsy from './pages/admin/StoreWithEtsy';
 import AdminOrders from './pages/admin/Orders';
+import AdminPrintShop from './pages/admin/PrintShop';
 import AdminSettings from './pages/admin/Settings';
 import AdminMessages from './pages/admin/Messages';
 import AdminCRM from './pages/admin/CRM';
@@ -95,6 +98,8 @@ const AppContent: React.FC = () => {
             <Route path="/websites-for-sale" element={<WebsitesForSale />} />
             <Route path="/store" element={<Store />} />
             <Route path="/store/:id" element={<ProductDetail />} />
+            <Route path="/print-shop" element={<PrintShop />} />
+            <Route path="/print-shop/:groupSlug" element={<PrintProduct />} />
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/tools" element={<Tools />} />
@@ -125,6 +130,7 @@ const AppContent: React.FC = () => {
                 <Route path="store" element={<AdminStore />} />
                 <Route path="store-etsy" element={<AdminStoreWithEtsy />} />
                 <Route path="orders" element={<AdminOrders />} />
+                <Route path="print-shop" element={<AdminPrintShop />} />
                 <Route path="messages" element={<AdminMessages />} />
                 <Route path="crm" element={<AdminCRM />} />
                 <Route path="testimonials" element={<AdminTestimonials />} />

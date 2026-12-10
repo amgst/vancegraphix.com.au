@@ -9,7 +9,7 @@ service cloud.firestore {
     match /{collection}/{id} {
       allow read: if collection in ['blog_posts', 'page_media', 'portfolios',
         'print_portfolios', 'products', 'readySites', 'service_categories',
-        'settings', 'testimonials', 'tools'];
+        'settings', 'testimonials', 'tools', 'print_catalogue'];
       // Visitors can submit forms, but cannot list/read/change submissions.
       allow create: if collection in ['contact_messages', 'project_inquiries',
         'job_applications', 'store_orders']

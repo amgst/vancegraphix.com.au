@@ -1,4 +1,4 @@
-import { LayoutDashboard, Inbox, UsersRound, ShoppingBag, Package, PanelsTopLeft, Globe, Images, Printer, Layers, FileText, MessageSquare, Wrench, Settings, Zap } from 'lucide-react';
+import { LayoutDashboard, Inbox, UsersRound, ShoppingBag, Package, PanelsTopLeft, Globe, Images, Printer, Layers, FileText, MessageSquare, Wrench, Settings, Zap, Store } from 'lucide-react';
 
 export const adminNavigation = [
     { label: 'Workspace', items: [
@@ -16,6 +16,7 @@ export const adminNavigation = [
         { name: 'Testimonials', path: '/admin/testimonials', icon: MessageSquare, description: 'Customer feedback' },
     ] },
     { label: 'Commerce & settings', items: [
+        { name: 'Print shop', path: '/admin/print-shop', icon: Store, description: 'Print products, prices and markup' },
         { name: 'Ready sites', path: '/admin/ready-sites', icon: PanelsTopLeft, description: 'Websites available for sale' },
         { name: 'POD products', path: '/admin/store', icon: Package, description: 'Products and merchandise' },
         { name: 'Etsy store', path: '/admin/store-etsy', icon: Zap, description: 'Your connected Etsy catalogue' },

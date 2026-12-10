@@ -13,6 +13,7 @@ const resolve = (...args) => path.join(__dirname, '..', ...args);
 const BASE_URL = 'https://www.vancegraphix.com.au';
 const OUTPUT_FILE = resolve('public', 'sitemap.xml');
 const BLOG_DATA_FILE = resolve('data', 'blog-posts.json');
+const PRINT_CATALOGUE_FILE = resolve('public', 'print-shop', 'catalogue.json');
 
 // Static Routes - Add all your main pages here
 const staticRoutes = [
@@ -22,6 +23,7 @@ const staticRoutes = [
     { url: '/web-dev', changefreq: 'weekly', priority: 0.8 },
     { url: '/graphics', changefreq: 'weekly', priority: 0.8 },
     { url: '/pricing', changefreq: 'monthly', priority: 0.8 },
+    { url: '/print-shop', changefreq: 'weekly', priority: 0.9 },
     { url: '/blog', changefreq: 'weekly', priority: 0.8 },
     { url: '/portfolio', changefreq: 'monthly', priority: 0.8 },
     { url: '/websites-for-sale', changefreq: 'weekly', priority: 0.8 },
@@ -54,6 +56,18 @@ async function generateSitemap() {
             urls = [...urls, ...blogUrls];
         } else {
             console.warn(`Warning: Blog data file not found at ${BLOG_DATA_FILE}`);
+        }
+
+        // Print shop product pages
+        if (fs.existsSync(PRINT_CATALOGUE_FILE)) {
+            const catalogue = JSON.parse(fs.readFileSync(PRINT_CATALOGUE_FILE, 'utf-8'));
+            const printUrls = (catalogue.groups || []).map(group => ({
+                url: `/print-shop/${group.slug}`,
+                changefreq: 'weekly',
+                priority: 0.8,
+            }));
+            console.log(`Found ${printUrls.length} print shop pages.`);
+            urls = [...urls, ...printUrls];
         }
 
         // Generate XML

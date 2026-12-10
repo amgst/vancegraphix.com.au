@@ -32,6 +32,7 @@ const Navbar: React.FC = () => {
         { name: 'Print Portfolio', path: '/print-portfolio' }
       ]
     },
+    { name: 'Print Shop', path: '/print-shop', dropdown: false },
     { name: 'POD', path: '/store', dropdown: false },
     { name: 'Fast Track', path: '/websites-for-sale', dropdown: false },
     { name: 'About', path: '/about-us', dropdown: false },

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { getOrders, updateOrderStatus, OrderData, OrderStatus } from '../../lib/ordersService';
-import { ShoppingCart, Mail, Phone, Calendar, Package, ChevronDown, ChevronUp } from 'lucide-react';
+import { ShoppingCart, Mail, Phone, Calendar, Package, ChevronDown, ChevronUp, Copy, Download } from 'lucide-react';
 
 const AdminOrders: React.FC = () => {
   const [orders, setOrders] = useState<OrderData[]>([]);
@@ -135,10 +135,8 @@ const AdminOrders: React.FC = () => {
                       </h4>
                       <div className="space-y-3">
                         {order.items.map((item, index) => (
-                          <div
-                            key={`${item.productId}-${index}`}
-                            className="flex items-center justify-between bg-white rounded-lg border border-slate-200 p-3"
-                          >
+                          <div key={`${item.productId}-${index}`} className="bg-white rounded-lg border border-slate-200">
+                          <div className="flex items-center justify-between p-3">
                             <div>
                               <p className="text-sm font-medium text-slate-900 flex items-center gap-2">
                                 <Package size={14} /> {item.name}
@@ -153,13 +151,52 @@ const AdminOrders: React.FC = () => {
                                 <>
                                   <div>${item.price.toFixed(2)}</div>
                                   <div className="text-xs text-slate-500">
-                                    ${(item.price * item.quantity).toFixed(2)} total
+                                    ${(item.lineTotal ?? item.price * item.quantity).toFixed(2)} total
                                   </div>
                                 </>
                               ) : (
                                 <div className="text-xs text-slate-500">Price to confirm</div>
                               )}
                             </div>
+                          </div>
+                          {item.printSpec && item.printSpec.length > 0 && (
+                            <div className="border-t border-slate-100 p-3 text-xs">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-semibold text-slate-700 uppercase tracking-wider">Hublink spec</span>
+                                <button
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    navigator.clipboard?.writeText(item.printSpec!.join('\n'));
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                >
+                                  <Copy size={12} /> Copy
+                                </button>
+                              </div>
+                              <ul className="space-y-0.5 text-slate-700 font-mono">
+                                {item.printSpec.map(line => (
+                                  <li key={line}>{line}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {item.artwork && item.artwork.length > 0 && (
+                            <div className="border-t border-slate-100 p-3 text-xs space-y-1">
+                              <span className="font-semibold text-slate-700 uppercase tracking-wider">Artwork</span>
+                              {item.artwork.map(file => (
+                                <a
+                                  key={file.url}
+                                  href={file.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={e => e.stopPropagation()}
+                                  className="flex items-center gap-1 text-blue-600 hover:underline"
+                                >
+                                  <Download size={12} /> {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)
+                                </a>
+                              ))}
+                            </div>
+                          )}
                           </div>
                         ))}
                       </div>
@@ -169,6 +206,24 @@ const AdminOrders: React.FC = () => {
                         Notes and Status
                       </h4>
                       <div className="space-y-4">
+                        {(order.company || order.delivery) && (
+                          <div className="bg-white p-4 rounded-lg border border-slate-200 text-sm text-slate-800 space-y-1">
+                            {order.company && (
+                              <p>
+                                <span className="text-xs text-slate-500">Business: </span>
+                                {order.company}
+                              </p>
+                            )}
+                            {order.delivery && (
+                              <p className="whitespace-pre-wrap">
+                                <span className="text-xs text-slate-500">
+                                  {order.delivery.method === 'pickup' ? 'Pickup' : 'Deliver to: '}
+                                </span>
+                                {order.delivery.address}
+                              </p>
+                            )}
+                          </div>
+                        )}
                         <div className="bg-white p-4 rounded-lg border border-slate-200 min-h-[80px]">
                           <p className="text-xs text-slate-500 mb-1">Customer notes</p>
                           <p className="text-sm text-slate-800 whitespace-pre-wrap">

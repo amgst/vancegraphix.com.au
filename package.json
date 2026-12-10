@@ -8,6 +8,7 @@
     "dev": "npm run generate:portfolio-manifest && vite",
     "build": "npm run generate:portfolio-manifest && vite build && npm run build:sitemap",
     "build:sitemap": "node scripts/generate-sitemap.js",
+    "build:print-shop": "node scripts/build-print-shop.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

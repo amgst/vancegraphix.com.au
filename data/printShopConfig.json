@@ -1,0 +1,11 @@
+{
+  "gstPercent": 10,
+  "defaultMarkupPercent": 60,
+  "categoryMarkup": {},
+  "productMarkup": {},
+  "roundUpTo": 0.5,
+  "hidden": { "categories": [], "groups": [], "products": [] },
+  "categoryOrder": [],
+  "groupOrder": {},
+  "skipFinishingPattern": "^(artFIX|Resize|Tiling|Deliver on a Pallet|Flute Direction|zzz)"
+}

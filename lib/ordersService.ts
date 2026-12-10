@@ -20,6 +20,12 @@ export interface OrderItem {
     sku?: string;
     price: number;
     quantity: number;
+    /** Print shop: line total inc GST (price is per item). */
+    lineTotal?: number;
+    /** Print shop: spec lines to copy into Hublink. */
+    printSpec?: string[];
+    /** Print shop: uploaded artwork files. */
+    artwork?: { url: string; name: string; size: number }[];
 }
 
 export interface OrderData {
@@ -27,6 +33,10 @@ export interface OrderData {
     customerName: string;
     email: string;
     phone?: string;
+    company?: string;
+    /** Print shop: 'pickup' or 'delivery' plus address. */
+    delivery?: { method: 'pickup' | 'delivery'; address?: string };
+    source?: 'store' | 'print-shop';
     notes?: string;
     items: OrderItem[];
     status: OrderStatus;
