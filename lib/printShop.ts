@@ -53,6 +53,8 @@ export interface PrintProduct {
   sizes: PriceSize[];
   included: string[];
   finishings: PrintFinishing[];
+  /** Ticking extra `when` also adds extra `add` with these fixed values (e.g. eyelets need hemmed edges). */
+  requires?: { when: string; add: string; values: Record<string, string | number> }[];
 }
 
 export interface PrintGroup {
@@ -245,7 +247,7 @@ export const quotePrint = (cat: PrintCatalogue, product: PrintProduct, cfg: Prin
     .map((q) => ({
       q,
       v: byArea(
-        product.sizes.filter((s) => s.unit[q] != null).map((s) => ({ a: s.a, v: s.unit[q] * q })),
+        product.sizes.filter((s) => s.unit[q] != null).map((s) => ({ a: (s.w * s.h) / 1e6, v: s.unit[q] * q })),
         area
       ),
     }))

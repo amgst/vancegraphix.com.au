@@ -132,11 +132,28 @@ const PrintProduct: React.FC = () => {
     setSearchParams({ option: id }, { replace: true });
   };
 
+  const rules = product.requires || [];
+  /** Field values fixed by another ticked extra (e.g. eyelets → hemmed all edges). */
+  const lockedValue = (id: string, key: string) => {
+    const r = rules.find((x) => x.add === id && extras[x.when] && key in x.values);
+    return r ? r.values[key] : undefined;
+  };
+
   const toggleExtra = (f: PrintFinishing) => {
     setExtras((prev) => {
       const next = { ...prev };
-      if (next[f.id]) delete next[f.id];
-      else next[f.id] = defaultExtraValues(f);
+      if (next[f.id]) {
+        delete next[f.id];
+        // removing a required extra also removes what needs it
+        for (const r of rules) if (r.add === f.id) delete next[r.when];
+      } else {
+        next[f.id] = defaultExtraValues(f);
+        for (const r of rules) {
+          if (r.when !== f.id) continue;
+          const add = product.finishings.find((x) => x.id === r.add);
+          if (add) next[r.add] = { ...defaultExtraValues(add), ...next[r.add], ...r.values };
+        }
+      }
       return next;
     });
   };
@@ -446,6 +463,15 @@ const PrintProduct: React.FC = () => {
                               <span className="flex-1">{f.name}</span>
                               {!f.price && priced && <span className="text-xs text-gray-400">priced on confirmation</span>}
                             </label>
+                            {rules.some((r) => r.when === f.id) && (
+                              <p className="px-3 -mt-1.5 pb-2 text-xs text-gray-500">
+                                {(() => {
+                                  const r = rules.find((x) => x.when === f.id)!;
+                                  const add = product.finishings.find((x) => x.id === r.add);
+                                  return `Needs ${add?.name || 'another option'} (${Object.values(r.values).join(', ')}), added automatically.`;
+                                })()}
+                              </p>
+                            )}
                             {on && f.fields.length > 0 && (
                               <div className="px-3 pb-3 grid grid-cols-2 gap-2">
                                 {f.fields.map((field) => (
@@ -453,9 +479,11 @@ const PrintProduct: React.FC = () => {
                                     {field.key}
                                     {field.type === 'select' ? (
                                       <select
-                                        value={String(extras[f.id]?.[field.key] ?? field.default)}
+                                        value={String(lockedValue(f.id, field.key) ?? extras[f.id]?.[field.key] ?? field.default)}
                                         onChange={(e) => setExtraValue(f.id, field.key, e.target.value)}
-                                        className={inputCls}
+                                        disabled={lockedValue(f.id, field.key) !== undefined}
+                                        title={lockedValue(f.id, field.key) !== undefined ? 'Required for the extra you chose' : undefined}
+                                        className={`${inputCls} disabled:bg-gray-50 disabled:text-gray-500`}
                                       >
                                         {field.options!.map((o) => <option key={o}>{o}</option>)}
                                       </select>
